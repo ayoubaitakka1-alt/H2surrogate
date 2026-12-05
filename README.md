@@ -8,15 +8,15 @@ station-level energy estimate, with a small Streamlit app. Code and data accompa
 > Repository DOI: https://doi.org/10.5281/zenodo.24329264  
 > [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24329264.svg)](https://doi.org/10.5281/zenodo.24329264)
 
-**Research prototype.** The surrogates reproduce simulations, not measurements. They cover one tank geometry, an initial state of 2 MPa and 25 °C, ambient 20–50 °C,
+**Research prototype.** The surrogates reproduce simulations, not measurements. They cover one tank geometry, an initial state of 2 MPa and 25 °C, ambient and soak temperature −10 to 50 °C,
 delivery temperature −40 to +40 °C and ramp rate 10–26 MPa/min. Do not use them to operate a station or a vehicle.
 
 ## Quick start
 
 ```bash
 pip install -r requirements.txt
-streamlit run app.py          # fits the surrogates in about 15 s, then opens the app
-pytest -q tests               # checks that the main paper numbers are reproduced (about 15 s)
+streamlit run app.py          # fits the surrogates in a few minutes (the Gaussian process dominates), then opens the app
+pytest -q tests               # checks that the main paper numbers are reproduced (about 30 s; the Gaussian-process test is skipped unless `H2SURROGATE_SLOW=1`)
 ```
 
 The app has three tabs: **Predict a fill** (peak temperature with SVR and Gaussian process, SOC and pressure at the 85 °C limit with an MLP),
@@ -28,9 +28,9 @@ and **Station estimate** (annual precooling electricity, cost and peak duty from
 ```python
 from h2surrogate import SurrogateSet, optimise, station_estimate, load_city
 
-M = SurrogateSet()                                   # fits on data/train_table.csv
-M.predict(tank=4, T_amb=35, T_pre=-21, rate=17.5)    # T_peak_svr, T_peak_gp, SOC_safe, P_safe, fill_time
-optimise(M, tank=4, T_amb=35, margin=2.0, t_max=240.0, cop_model='carnot')   # {'Tpre': -21.0, 'rate': 17.5, ...}
+M = SurrogateSet()                                   # fits on data/train_table.csv (4410 runs)
+M.predict(tank=4, T_amb=35, T_pre=-21, rate=17.5, T_soak=35)    # T_peak_svr, T_peak_gp, SOC_safe, P_safe, fill_time
+optimise(M, tank=4, T_amb=35, margin=2.0, t_max=240.0, cop_model='carnot')   # tank soaked at ambient: {'Tpre': -25.0, 'rate': 17.5, ...}
 station_estimate(M, load_city('Riyadh'), tank=4, kg_per_day=100, tariff=0.074)
 ```
 
@@ -53,8 +53,7 @@ station_estimate(M, load_city('Riyadh'), tank=4, kg_per_day=100, tariff=0.074)
 
 ## Limitations
 
-Simulated data only; fixed initial tank state; the electricity model is first-order and the economics are electricity only. Six set-points were re-simulated in H2FillS (all within 0.1 °C of the
-SVR prediction); the others were not. See the paper for details.
+Simulated data only; fixed initial tank state; the electricity model is first-order and the economics are electricity only. Fourteen set-points (V01–V14) were re-simulated in H2FillS (largest SVR error 0.67 °C); the others were not. See the paper for details.
 
 ## License and attribution
 

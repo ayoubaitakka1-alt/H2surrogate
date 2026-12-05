@@ -10,4 +10,4 @@ from .station import station_estimate, load_city, CITIES
 
 __all__ = ['SurrogateSet', 'load_tables', 'FEATS', 'LIMITS', 'e_kwh', 'cop', 'CP_H2', 'fill_time', 'optimise',
            'station_estimate', 'load_city', 'CITIES']
-__version__ = '1.0.0'
+__version__ = '2.0.0'
