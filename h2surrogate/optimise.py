@@ -6,11 +6,13 @@ RATE = np.arange(10, 26.01, 0.5)
 PG, RG = np.meshgrid(PRE, RATE, indexing='ij')
 
 
-def optimise(models, tank, T_amb, margin=2.0, t_max=240.0, cop_model='carnot'):
+def optimise(models, tank, T_amb, margin=2.0, t_max=240.0, cop_model='carnot', T_soak=None):
     """Set-point search of the paper: the lowest precooling electricity subject to T_peak <= 85 - margin (SVR surrogate),
     fill time <= t_max and T_pre <= T_amb; ties (within 1 %) are broken by the shortest fill.
     Returns dict(Tpre, rate, t, T, e) or None when no set-point is feasible."""
-    Z = np.column_stack([np.full(PG.size, float(tank == 4)), np.full(PG.size, T_amb), PG.ravel(), RG.ravel()])
+    # T_soak defaults to the ambient temperature (the tank has soaked in the ambient air); pass 25 for a conditioned tank
+    soak = T_amb if T_soak is None else T_soak
+    Z = np.column_stack([np.full(PG.size, float(tank == 4)), np.full(PG.size, T_amb), np.full(PG.size, soak), PG.ravel(), RG.ravel()])
     T = models.svr_T.predict(Z).reshape(PG.shape)
     ok = (T <= 85 - margin) & (models.fill_time(RG) <= t_max) & (PG <= T_amb)
     if not ok.any():
